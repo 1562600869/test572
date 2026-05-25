@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>错题收集器</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f6fa; color: #2c3e50; line-height: 1.6; }
+.container { max-width: 900px; margin: 0 auto; padding: 20px; }
+header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 24px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3); }
+header h1 { font-size: 24px; margin-bottom: 4px; }
+header p { opacity: 0.9; font-size: 14px; }
+
+nav { display: flex; gap: 8px; margin-bottom: 24px; background: white; padding: 8px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+nav button { flex: 1; padding: 12px 16px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 15px; color: #7f8c8d; transition: all 0.2s; font-weight: 500; }
+nav button.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+nav button:hover:not(.active) { background: #f0f2f5; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+.card h2 { font-size: 18px; margin-bottom: 16px; color: #34495e; }
+
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #34495e; font-weight: 500; }
+.form-group input, .form-group textarea, .form-group select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid #e0e6ed; border-radius: 8px;
+    font-size: 14px; font-family: inherit; transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none; border-color: #667eea;
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+.btn-success { background: #27ae60; color: white; }
+.btn-success:hover { background: #2ecc71; }
+.btn-outline { background: white; border: 1.5px solid #e0e6ed; color: #7f8c8d; }
+.btn-outline:hover { border-color: #667eea; color: #667eea; }
+
+.subject-group { margin-bottom: 24px; }
+.subject-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 12px 16px; background: #eef1fb; border-radius: 8px; }
+.subject-header h3 { font-size: 16px; color: #667eea; }
+.subject-header .count { font-size: 13px; color: #95a5a6; }
+
+.question-item { background: #fafbfc; border: 1px solid #e8ecef; border-radius: 8px; padding: 16px; margin-bottom: 10px; transition: all 0.2s; }
+.question-item:hover { border-color: #667eea; }
+.question-item.mastered { opacity: 0.6; }
+.question-item.mastered .q-title::after { content: " ✓"; color: #27ae60; }
+.q-title { font-size: 15px; font-weight: 500; margin-bottom: 8px; color: #2c3e50; }
+.q-meta { font-size: 12px; color: #95a5a6; margin-bottom: 8px; }
+.q-answer { font-size: 13px; margin: 6px 0; padding: 8px 12px; border-radius: 6px; }
+.q-wrong { background: #ffebee; color: #c0392b; }
+.q-correct { background: #e8f5e9; color: #27ae60; }
+.q-reason { background: #e3f2fd; color: #2980b9; }
+.q-actions { margin-top: 12px; display: flex; gap: 8px; }
+.q-actions .btn { padding: 6px 14px; font-size: 13px; }
+
+.review-card { text-align: center; padding: 40px 20px; }
+.review-card .subject-badge { display: inline-block; padding: 4px 12px; background: #667eea; color: white; border-radius: 20px; font-size: 12px; margin-bottom: 20px; }
+.review-question { font-size: 20px; font-weight: 500; margin-bottom: 24px; color: #2c3e50; line-height: 1.8; }
+.reveal-area { min-height: 120px; background: #f0f2f5; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+.reveal-btn { font-size: 15px; padding: 12px 32px; margin-bottom: 16px; }
+.revealed-content { text-align: left; }
+.revealed-content h4 { font-size: 14px; color: #7f8c8d; margin: 12px 0 6px; }
+.revealed-content p { font-size: 15px; padding: 8px 12px; border-radius: 6px; }
+.review-actions { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: #95a5a6; }
+.empty-state svg { width: 80px; height: 80px; margin-bottom: 16px; opacity: 0.5; }
+
+.toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: white; font-size: 14px; z-index: 1000; transform: translateX(120%); transition: transform 0.3s; }
+.toast.show { transform: translateX(0); }
+.toast.success { background: #27ae60; }
+.toast.error { background: #e74c3c; }
+
+@media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    nav { flex-direction: column; }
+    .review-question { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📝 错题收集器</h1>
+        <p>记录错题，高效复习，不再犯错</p>
+    </header>
+
+    <nav>
+        <button class="active" data-tab="add">➕ 添加错题</button>
+        <button data-tab="list">📚 错题列表</button>
+        <button data-tab="review">🎲 随机复习</button>
+    </nav>
+
+    <div id="add" class="tab-content active">
+        <div class="card">
+            <h2>添加新错题</h2>
+            <form id="add-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>科目</label>
+                        <input type="text" id="subject" placeholder="如：数学、英语、物理" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>题目描述</label>
+                    <textarea id="question" placeholder="输入题目内容..." required></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>我的错误答案</label>
+                        <textarea id="wrong_answer" placeholder="你当时写的错误答案..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>正确答案</label>
+                        <textarea id="correct_answer" placeholder="正确答案是什么..." required></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>错误原因</label>
+                    <textarea id="reason" placeholder="为什么做错了？概念不清/粗心/理解错误..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 保存错题</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="list" class="tab-content">
+        <div class="card">
+            <h2>📚 错题列表</h2>
+            <div id="questions-container"></div>
+        </div>
+    </div>
+
+    <div id="review" class="tab-content">
+        <div class="card review-card">
+            <h2>🎲 随机复习</h2>
+            <div id="review-container">
+                <button class="btn btn-primary" onclick="loadRandomQuestion()">开始抽题</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API_BASE = '/api/questions';
+
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+async function apiCall(url, method = 'GET', body = null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    try {
+        const res = await fetch(url, opts);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '请求失败');
+        return data;
+    } catch (e) {
+        showToast(e.message, 'error');
+        throw e;
+    }
+}
+
+document.querySelectorAll('nav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'list') loadQuestions();
+    });
+});
+
+document.getElementById('add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        subject: document.getElementById('subject').value.trim(),
+        question: document.getElementById('question').value.trim(),
+        wrong_answer: document.getElementById('wrong_answer').value.trim(),
+        correct_answer: document.getElementById('correct_answer').value.trim(),
+        reason: document.getElementById('reason').value.trim()
+    };
+    await apiCall(API_BASE, 'POST', data);
+    showToast('错题添加成功！');
+    e.target.reset();
+});
+
+async function loadQuestions() {
+    const container = document.getElementById('questions-container');
+    const questions = await apiCall(API_BASE);
+    
+    if (questions.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p>还没有记录任何错题，去添加第一道吧！</p>
+            </div>`;
+        return;
+    }
+
+    const grouped = {};
+    questions.forEach(q => {
+        if (!grouped[q.subject]) grouped[q.subject] = [];
+        grouped[q.subject].push(q);
+    });
+
+    let html = '';
+    for (const [subject, qs] of Object.entries(grouped)) {
+        const mastered = qs.filter(q => q.mastered).length;
+        html += `
+            <div class="subject-group">
+                <div class="subject-header">
+                    <h3>📖 ${subject}</h3>
+                    <span class="count">共 ${qs.length} 题 | 已掌握 ${mastered} 题</span>
+                </div>`;
+        qs.forEach(q => {
+            html += `
+                <div class="question-item ${q.mastered ? 'mastered' : ''}" data-id="${q.id}">
+                    <div class="q-title">${escapeHtml(q.question)}</div>
+                    <div class="q-meta">${formatDate(q.created_at)}</div>
+                    <div class="answer-area" id="answer-area-${q.id}"></div>
+                    <div class="q-actions">
+                        <button class="btn btn-outline" onclick="showAnswer(${q.id})">👁️ 查看答案</button>
+                        ${q.mastered ? 
+                            `<button class="btn btn-outline" onclick="toggleMastered(${q.id}, false)">取消掌握</button>` :
+                            `<button class="btn btn-success" onclick="toggleMastered(${q.id}, true)">✓ 标记已掌握</button>`
+                        }
+                    </div>
+                </div>`;
+        });
+        html += '</div>';
+    }
+    container.innerHTML = html;
+}
+
+async function showAnswer(id) {
+    const area = document.getElementById(`answer-area-${id}`);
+    if (!area || area.dataset.loaded === 'true') return;
+    try {
+        const data = await apiCall(`${API_BASE}/${id}/answer`);
+        area.innerHTML = `
+            <div class="q-answer q-wrong">❌ 我的答案：${escapeHtml(data.wrong_answer)}</div>
+            <div class="q-answer q-correct">✅ 正确答案：${escapeHtml(data.correct_answer)}</div>
+            <div class="q-answer q-reason">💡 错误原因：${escapeHtml(data.reason)}</div>`;
+        area.dataset.loaded = 'true';
+    } catch (e) {}
+}
+
+async function toggleMastered(id, mastered) {
+    await apiCall(`${API_BASE}/${id}`, 'PUT', { mastered });
+    showToast(mastered ? '已标记为掌握' : '已取消掌握');
+    loadQuestions();
+}
+
+async function loadRandomQuestion() {
+    const container = document.getElementById('review-container');
+    const res = await apiCall(`${API_BASE}/random`);
+    const q = res.mistake;
+    if (!q) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p>${escapeHtml(res.message || '')}</p>
+                <button class="btn btn-outline" onclick="document.querySelector('[data-tab=list]').click(); loadQuestions();">查看错题列表</button>
+            </div>`;
+        return;
+    }
+    container.innerHTML = `
+        <span class="subject-badge">📖 ${escapeHtml(q.subject)}</span>
+        <div class="review-question">${escapeHtml(q.question)}</div>
+        <div class="reveal-area" id="reveal-area">
+            <p style="color: #95a5a6;">点击下方按钮显示答案</p>
+        </div>
+        <button class="btn btn-primary reveal-btn" onclick="revealAnswer(${q.id})">👁️ 显示答案</button>
+    `;
+}
+
+async function revealAnswer(id) {
+    const area = document.getElementById('reveal-area');
+    let data;
+    try {
+        data = await apiCall(`${API_BASE}/${id}/answer`);
+    } catch (e) {
+        return;
+    }
+    area.innerHTML = `
+        <div class="revealed-content">
+            <h4>❌ 我的错误答案</h4>
+            <p style="background: #ffebee; color: #c0392b;">${escapeHtml(data.wrong_answer)}</p>
+            <h4>✅ 正确答案</h4>
+            <p style="background: #e8f5e9; color: #27ae60;">${escapeHtml(data.correct_answer)}</p>
+            <h4>💡 错误原因</h4>
+            <p style="background: #e3f2fd; color: #2980b9;">${escapeHtml(data.reason)}</p>
+        </div>
+    `;
+    document.querySelector('.reveal-btn').style.display = 'none';
+    
+    const container = document.getElementById('review-container');
+    container.innerHTML += `
+        <div class="review-actions">
+            <button class="btn btn-success" onclick="markMasteredThenNext(${id})">✓ 已掌握，下一题</button>
+            <button class="btn btn-outline" onclick="loadRandomQuestion()">⏭️ 继续抽题</button>
+        </div>
+    `;
+}
+
+async function markMasteredThenNext(id) {
+    await apiCall(`${API_BASE}/${id}`, 'PUT', { mastered: true });
+    showToast('已标记为掌握');
+    loadRandomQuestion();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+</script>
+</body>
+</html>
